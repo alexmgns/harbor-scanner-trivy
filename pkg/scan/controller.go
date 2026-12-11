@@ -72,7 +72,8 @@ func (c *controller) scan(ctx context.Context, scanJobKey job.ScanJobKey, req *h
 	}
 
 	scanReport, err := c.wrapper.Scan(ref, trivy.ScanOption{
-		Format: determineFormat(scanJobKey.MediaType),
+		Format:    determineFormat(scanJobKey.MediaType),
+		Arguments: req.TrivyArguments,
 	})
 	if err != nil {
 		return xerrors.Errorf("running trivy wrapper: %v", err)

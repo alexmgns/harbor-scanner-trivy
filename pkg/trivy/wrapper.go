@@ -32,7 +32,8 @@ type ImageRef struct {
 }
 
 type ScanOption struct {
-	Format Format
+	Arguments []string
+	Format    Format
 }
 
 // RegistryAuth wraps registry credentials.
@@ -161,7 +162,21 @@ func (w *wrapper) parseSBOM(reportFile io.Reader) (Report, error) {
 	return Report{SBOM: doc}, nil
 }
 
+// ValidateArguments reserves the report file and final target for the adapter.
+func ValidateArguments(args []string) error {
+	for _, arg := range args {
+		if strings.ContainsRune(arg, '\x00') || arg == "--" || arg == "--output" ||
+			strings.HasPrefix(arg, "--output=") || strings.HasPrefix(arg, "-o") {
+			return fmt.Errorf("custom Trivy arguments cannot override the report output file or end flag parsing")
+		}
+	}
+	return nil
+}
+
 func (w *wrapper) prepareScanCmd(target ScanTarget, outputFile string, opt ScanOption) (*exec.Cmd, error) {
+	if err := ValidateArguments(opt.Arguments); err != nil {
+		return nil, err
+	}
 	args := []string{
 		string(target.kind), // subcommand
 		"--no-progress",
@@ -230,6 +245,11 @@ func (w *wrapper) prepareScanCmd(target ScanTarget, outputFile string, opt ScanO
 	targetName, err := target.Name()
 	if err != nil {
 		return nil, xerrors.Errorf("get target name: %w", err)
+	}
+	if len(opt.Arguments) > 0 {
+		args = append(args, opt.Arguments...)
+		// Reassert the managed output even for combined short flags (for example -qo).
+		args = append(args, "--output", outputFile)
 	}
 	args = append(args, targetName)
 

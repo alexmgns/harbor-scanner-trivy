@@ -92,9 +92,10 @@ type ScanReportQuery struct {
 }
 
 type ScanRequest struct {
-	Registry     Registry     `json:"registry"`
-	Artifact     Artifact     `json:"artifact"`
-	Capabilities []Capability `json:"enabled_capabilities"`
+	TrivyArguments []string     `json:"trivy_arguments,omitempty"`
+	Registry       Registry     `json:"registry"`
+	Artifact       Artifact     `json:"artifact"`
+	Capabilities   []Capability `json:"enabled_capabilities"`
 }
 
 // GetImageRef returns Docker image reference for this ScanRequest.

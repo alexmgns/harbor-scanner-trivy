@@ -127,6 +127,9 @@ func (h *requestHandler) AcceptScanRequest(res http.ResponseWriter, req *http.Re
 }
 
 func (h *requestHandler) ValidateScanRequest(req harbor.ScanRequest) *api.Error {
+	if err := trivy.ValidateArguments(req.TrivyArguments); err != nil {
+		return &api.Error{HTTPCode: http.StatusBadRequest, Message: err.Error()}
+	}
 	if err := h.validateCapabilities(req.Capabilities); err != nil {
 		return err
 	}
